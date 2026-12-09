@@ -74,6 +74,16 @@
       "source": "/about",
       "destination": "/#about",
       "statusCode": 301
+    },
+    {
+      "source": "/prototypes",
+      "destination": "/prototypes/",
+      "statusCode": 308
+    },
+    {
+      "source": "/prototypes/p/:slug",
+      "destination": "/prototypes/p/:slug/",
+      "statusCode": 308
     }
   ],
   "rewrites": [
@@ -87,6 +97,18 @@
       "source": "/(.*)",
       "has": [{ "type": "host", "value": "luiscielak-com.vercel.app" }],
       "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
+    },
+    {
+      "source": "/prototypes",
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow, noarchive" }
+      ]
+    },
+    {
+      "source": "/prototypes/:path*",
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow, noarchive" }
+      ]
     }
   ]
 }

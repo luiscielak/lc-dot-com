@@ -148,3 +148,14 @@ footer p{max-width:44em}
 @media (max-width:640px){
   .shot.desk.cover .pic{max-height:none}
 }
+
+/* Site header, copied from luiscielak.com (.site-header in the site's Base styles) */
+.site-header{border-bottom:2px solid #0a0a0a;padding-block:1rem}
+.site-header .site-wrap{width:min(100% - 2rem,72rem);margin-inline:auto}
+.site-header .nav{flex-wrap:wrap;justify-content:space-between;align-items:center;gap:1rem;display:flex}
+.site-header .brand-lockup{align-items:center;line-height:0;text-decoration:none;display:inline-flex}
+.site-header .brand-lockup img{width:auto;height:32px;display:block}
+.site-header .brand-lockup:hover{opacity:.72}
+.site-header .nav-links{font:400 .8125rem/1.65 var(--font-sans);letter-spacing:0;text-transform:uppercase;flex-wrap:wrap;gap:1.25rem;display:flex}
+.site-header .nav-links a{text-decoration:none}
+@media (max-width:480px){.site-header .brand-lockup img{height:24px}}

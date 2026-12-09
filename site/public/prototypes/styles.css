@@ -159,3 +159,8 @@ footer p{max-width:44em}
 .site-header .nav-links{font:400 .8125rem/1.65 var(--font-sans);letter-spacing:0;text-transform:uppercase;flex-wrap:wrap;gap:1.25rem;display:flex}
 .site-header .nav-links a{text-decoration:none}
 @media (max-width:480px){.site-header .brand-lockup img{height:24px}}
+
+/* "Read the case study" link beside the prototype button on each project card */
+.case-link{display:inline-flex;align-items:center;gap:var(--sp-2);height:48px;padding:0 var(--sp-2);font:600 15px/1 var(--font-display);letter-spacing:.01em;color:var(--ink);text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
+.case-link:hover{color:var(--accent)}
+@media (max-width:640px){.case-link{justify-content:center}}

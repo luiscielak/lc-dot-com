@@ -23,7 +23,8 @@
   const xpx = document.createElement('aside');
   xpx.className = 'xpx'; xpx.setAttribute('aria-label','About this screen');
   xpx.innerHTML = `<div class="xpx-head"><span class="xpx-eyebrow">About this screen</span><button class="xpx-x" type="button" aria-label="Hide explainer"><svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M3.5 3.5l7 7M10.5 3.5l-7 7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button></div>
-    <h3 class="xpx-t"></h3><p class="xpx-w"><b>On screen</b><span></span></p><p class="xpx-y"><b>Design decision</b><span></span></p>`;
+    <h3 class="xpx-t"></h3><p class="xpx-w"><b>On screen</b><span></span></p><p class="xpx-y"><b>Design decision</b><span></span></p>` +
+    (C.caseStudy ? `<a class="xpx-case" href="${C.caseStudy}">Read the case study <span aria-hidden="true">→</span></a>` : '');
   document.body.appendChild(xpx);
   let xOpen = sessionStorage.getItem('xpx') !== 'off';
   const setX = (on) => { xOpen = on; sessionStorage.setItem('xpx', on ? 'on' : 'off'); document.body.classList.toggle('xpx-on', on); bar.querySelector('.xp-about').setAttribute('aria-pressed', on); measureX(); setTimeout(() => dispatchEvent(new Event('resize')), 380); };

@@ -4561,3 +4561,78 @@ html[data-page="resume"] a:hover {
   }
 }
 
+
+/* "Try the prototype" link on case studies that have a matching prototype under /prototypes. */
+.proto-cta {
+  display: grid;
+  grid-template-columns: minmax(0, 20rem) minmax(0, 1fr);
+  align-items: center;
+  gap: 1.5rem 2rem;
+  width: min(100% - 2rem, var(--page-max));
+  margin: 0.5rem auto 2rem;
+  padding: 1.25rem;
+  border: var(--stroke-hairline) solid var(--border);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.proto-cta-thumb {
+  display: block;
+  border: var(--stroke-hairline) solid var(--border);
+  line-height: 0;
+  overflow: hidden;
+}
+
+.proto-cta-thumb img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  object-position: center;
+}
+
+.proto-cta-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.proto-cta-kicker {
+  font: var(--type-label);
+  letter-spacing: var(--type-label-tracking);
+  text-transform: uppercase;
+}
+
+.proto-cta-title {
+  font: var(--type-heading);
+  letter-spacing: var(--type-heading-tracking);
+}
+
+.proto-cta-title span {
+  display: inline-block;
+  transition: transform 0.15s ease;
+}
+
+.proto-cta:hover .proto-cta-title,
+.proto-cta:focus-visible .proto-cta-title {
+  color: var(--accent);
+}
+
+.proto-cta:hover .proto-cta-title span {
+  transform: translateX(3px);
+}
+
+.proto-cta-sub {
+  font: var(--type-meta);
+  letter-spacing: var(--type-meta-tracking);
+  max-width: 36rem;
+}
+
+@media (max-width: 640px) {
+  .proto-cta {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+    padding: 1rem;
+  }
+}

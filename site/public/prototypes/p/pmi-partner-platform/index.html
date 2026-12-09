@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Partner Platform · prototype (private)</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="../_explore/explore.css">
+</head>
+<body>
+<div class="stage">
+  <aside class="panel" aria-label="Presenter notes">
+    <div class="brand"><img src="assets/pmi-logo-full.png" alt="Project Management Institute"><span>Private prototype</span></div>
+    <div>
+      <h1>Partner Platform: from promo codes to enterprise access</h1>
+      <p class="sub">PMI · Digital Experience Design Lead · learner store and admin, web and mobile.</p>
+    </div>
+    <div class="ctrl">
+      <div class="ctrl-row">
+        <div class="seg" id="ba" role="group" aria-label="Before or after"><span class="thumb"></span><button data-ba="before" aria-pressed="false">Before</button><button data-ba="after" aria-pressed="true">After</button></div>
+        <div class="seg" id="dev" role="group" aria-label="Device"><span class="thumb"></span><button data-dev="desktop" aria-pressed="true">Desktop</button><button data-dev="mobile" aria-pressed="false">Mobile</button></div>
+      </div>
+      <label class="switch"><input type="checkbox" id="inspect"> Show components</label>
+    </div>
+    <div class="ctrl"><span class="ctrl-label">Walkthrough</span><ol class="steps" id="steps"></ol></div>
+    <div class="note" id="note"></div>
+    <div class="say" id="say">
+      <span class="ctrl-label">Say the numbers the same way every time</span>
+      <p><b>$3.1M</b> in new revenue in the first year.<br><b>About $650K a year</b> in fraud losses eliminated. That’s money PMI stopped losing, <b>not what the project cost</b>.<br><b>+30%</b> conversions.</p>
+      <p class="demo-note">Demo data · stock photos</p>
+    </div>
+    <p class="keys"><kbd>←</kbd> <kbd>→</kbd> steps · <kbd>1</kbd>–<kbd>9</kbd> jump · <kbd>→</kbd> from 1 walks the old flow 1a–1f · <kbd>B</kbd> before/after · <kbd>D</kbd> desktop/mobile · <kbd>I</kbd> components · <kbd>N</kbd> hide notes · <kbd>Esc</kbd> close</p>
+  </aside>
+  <main class="canvas" id="canvas">
+    <div class="scaler" id="scaler">
+      <div class="browser" id="browser">
+        <div class="chrome"><span class="lights"><i></i><i></i><i></i></span>
+          <div class="url"><svg width="12" height="12" viewBox="0 0 12 12"><rect x="2" y="5" width="8" height="6" rx="1.5" fill="#6A6A70"/><path d="M4 5V3.6a2 2 0 0 1 4 0V5" stroke="#6A6A70" stroke-width="1.4" fill="none"/></svg><span id="url">partner.pmi.org</span></div>
+          <span style="width:52px"></span></div>
+        <div class="viewport" id="vp-desktop"></div>
+      </div>
+      <div class="phone" id="phone"><div class="pscreen"><div class="island"></div>
+        <div class="sb"><span>9:41</span><span style="display:flex;gap:5px;align-items:center"><svg width="18" height="11" viewBox="0 0 19 12"><rect x="0" y="8" width="3.2" height="4" rx="1"/><rect x="5" y="5.5" width="3.2" height="6.5" rx="1"/><rect x="10" y="3" width="3.2" height="9" rx="1"/><rect x="15" y="0" width="3.2" height="12" rx="1"/></svg><svg width="25" height="12" viewBox="0 0 27 13"><rect x=".5" y=".5" width="23" height="12" rx="3.8" fill="none" stroke="#000" stroke-opacity=".4"/><rect x="2" y="2" width="20" height="9" rx="2.5"/></svg></span></div>
+        <div class="pview" id="vp-mobile"></div></div></div>
+    </div>
+    <div class="bare" id="vp-bare"></div>
+  </main>
+</div>
+<script src="data.js"></script>
+<script src="app.js"></script>
+<script src="explore-config.js"></script>
+<script src="../_explore/explore.js"></script>
+</body>
+</html>

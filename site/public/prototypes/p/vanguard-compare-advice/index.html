@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Compare Advice · app prototype (private)</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="../_explore/explore.css">
+</head>
+<body>
+<div class="stage">
+  <aside class="panel" aria-label="Presenter notes">
+    <div class="brand"><img src="assets/vanguard-wordmark.svg" alt="Vanguard"><span>Private prototype</span></div>
+    <div>
+      <h1>Making “Compare” actually compare</h1>
+      <p class="sub">Compare advice in the Vanguard investing app. Lead UX Product Designer · native iOS and Android, one shared design.</p>
+    </div>
+    <div class="ctrl">
+      <span class="ctrl-label">Show</span>
+      <div class="seg" id="ba" role="group" aria-label="Before or after"><span class="thumb"></span>
+        <button data-ba="before" aria-pressed="false">Before</button><button data-ba="after" aria-pressed="true">After</button></div>
+      <label class="switch"><input type="checkbox" id="inspect"> Show components</label>
+    </div>
+    <div class="ctrl">
+      <span class="ctrl-label">Walkthrough</span>
+      <ol class="steps" id="steps"></ol>
+    </div>
+    <div class="note" id="note"></div>
+    <p class="keys"><kbd>←</kbd> <kbd>→</kbd> steps · <kbd>1</kbd>–<kbd>6</kbd> jump · <kbd>B</kbd> before/after · <kbd>I</kbd> components · <kbd>N</kbd> hide notes · <kbd>Esc</kbd> back</p>
+  </aside>
+  <main class="canvas" id="canvas">
+    <div class="scaler" id="scaler">
+      <div class="device">
+        <i class="btn-side" style="left:-3px;top:180px;height:34px"></i><i class="btn-side" style="left:-3px;top:240px;height:62px"></i><i class="btn-side" style="left:-3px;top:316px;height:62px"></i><i class="btn-side" style="right:-3px;top:260px;height:96px"></i>
+        <div class="screen" id="screen">
+          <div class="island"></div>
+          <div class="statusbar"><span class="time">9:41</span><span class="icons">
+            <svg width="19" height="12" viewBox="0 0 19 12" fill="currentColor"><rect x="0" y="8" width="3.2" height="4" rx="1"/><rect x="5" y="5.5" width="3.2" height="6.5" rx="1"/><rect x="10" y="3" width="3.2" height="9" rx="1"/><rect x="15" y="0" width="3.2" height="12" rx="1"/></svg>
+            <svg width="17" height="12" viewBox="0 0 17 12" fill="currentColor"><path d="M8.5 2.3c2.4 0 4.6.9 6.3 2.5l1.2-1.2A10.6 10.6 0 0 0 8.5.6 10.6 10.6 0 0 0 1 3.6l1.2 1.2a9 9 0 0 1 6.3-2.5Z"/><path d="M8.5 5.8c1.5 0 2.8.6 3.8 1.5l1.2-1.2a7 7 0 0 0-10 0l1.2 1.2c1-.9 2.3-1.5 3.8-1.5Z"/><path d="M8.5 9.2c.6 0 1.1.2 1.5.6L8.5 11.4 7 9.8c.4-.4.9-.6 1.5-.6Z"/></svg>
+            <svg width="27" height="13" viewBox="0 0 27 13"><rect x=".5" y=".5" width="23" height="12" rx="3.8" fill="none" stroke="currentColor" stroke-opacity=".45"/><rect x="2" y="2" width="20" height="9" rx="2.5" fill="currentColor"/><path d="M25 4.5v4c.8-.3 1.3-1.1 1.3-2s-.5-1.7-1.3-2Z" fill="currentColor" fill-opacity=".45"/></svg>
+          </span></div>
+          <div class="views" id="views"></div>
+          <div class="scrim" id="scrim"></div>
+          <section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" data-c="DisclosureSheet">
+            <div class="grab-zone" id="grab"><div class="grabber"></div></div>
+            <div class="sheet-inner" id="sheet-inner"></div>
+          </section>
+          <div class="toast" id="toast" role="status"></div>
+          <div class="homebar"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+<script src="data.js"></script>
+<script src="app.js"></script>
+<script src="explore-config.js"></script>
+<script src="../_explore/explore.js"></script>
+</body>
+</html>

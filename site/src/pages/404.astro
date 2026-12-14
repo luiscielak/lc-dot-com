@@ -1,14 +1,25 @@
 ---
-import Base from "../layouts/Base.astro";
+/**
+ * Unmatched routes: Vercel serves this 404.html only after the filesystem
+ * (and existing redirects/rewrites) miss. A catch-all redirect in
+ * vercel.json would run first and hide real pages, so we redirect here.
+ * HTTP status is 404; the browser is then sent to /.
+ */
+const destination = "/";
 ---
 
-<Base
-  title="Not found — Luis Cielak"
-  description="This page isn’t on luiscielak.com. Head home or see selected work."
-  robots="noindex, nofollow"
->
-  <div class="wrap page">
-    <h1>Page not found</h1>
-    <p><a href="/">Back to home</a> · <a href="/#work">See work</a></p>
-  </div>
-</Base>
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Redirecting — Luis Cielak</title>
+    <meta name="robots" content="noindex, nofollow" />
+    <link rel="canonical" href="https://luiscielak.com/" />
+    <meta http-equiv="refresh" content={`0;url=${destination}`} />
+    <script is:inline>location.replace("/");</script>
+  </head>
+  <body>
+    <p><a href="/">Continue to luiscielak.com</a></p>
+  </body>
+</html>

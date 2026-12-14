@@ -68,6 +68,10 @@ export default defineConfig({
       status: 301,
       destination: "/work/making-compare-actually-compare",
     },
+    "/work": {
+      status: 301,
+      destination: "/",
+    },
     "/writing": {
       status: 301,
       destination: "/",

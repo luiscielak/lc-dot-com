@@ -66,6 +66,16 @@
       "statusCode": 301
     },
     {
+      "source": "/work",
+      "destination": "/",
+      "statusCode": 301
+    },
+    {
+      "source": "/work/",
+      "destination": "/",
+      "statusCode": 301
+    },
+    {
       "source": "/writing",
       "destination": "/",
       "statusCode": 301

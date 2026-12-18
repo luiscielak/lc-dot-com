@@ -13,6 +13,7 @@
   --accent:#f1ece2;
   --accent-dim:rgba(241,236,226,.12);
   --signal:#e9c46a;
+  --accent-ink:#141310;
   --warm:#e9c46a;
   --rail:292px;
   --player:104px;
@@ -32,7 +33,7 @@ body{
 }
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 svg{width:100%;height:100%;display:block}
-::selection{background:var(--accent);color:#141310}
+::selection{background:var(--accent);color:var(--accent-ink)}
 
 /* ───────── rail ───────── */
 .rail{
@@ -157,7 +158,7 @@ svg{width:100%;height:100%;display:block}
   background:var(--surface);
 }
 .btn:hover{border-color:#3d3d42;background:var(--surface-2)}
-.btn.primary{background:var(--accent);color:#141310;border-color:var(--accent);font-weight:600}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
 .btn.primary:hover{background:#8ff0d6;border-color:#8ff0d6}
 .btn svg{width:13px;height:13px;fill:currentColor}
 .btn.ghost{background:transparent}
@@ -225,7 +226,7 @@ a.btn:hover{color:var(--accent)}
 .icon-btn:hover{color:var(--text);background:var(--surface)}
 .play-btn{
   width:40px;height:40px;flex:0 0 40px;border-radius:50%;background:var(--accent);
-  color:#06231d;display:grid;place-items:center;padding:11px;transition:.15s;
+  color:var(--accent-ink);display:grid;place-items:center;padding:11px;transition:.15s;
 }
 .play-btn:hover{transform:scale(1.04)}
 .play-btn svg{fill:currentColor}
@@ -404,22 +405,24 @@ body.immersive .player{padding-left:22px}
 .viz-filters{display:flex;align-items:center;gap:14px;flex-wrap:wrap;font-size:11.5px;color:var(--muted);margin-bottom:14px}
 .viz-filters label{display:flex;align-items:center;gap:6px;font-family:"JetBrains Mono",monospace;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
 .viz-filters select,.viz-filters input{background:var(--surface);border:1px solid var(--line);border-radius:8px;color:var(--text);font:12px "JetBrains Mono",monospace;padding:6px 8px;outline:none}
-.viz-filters input{width:56px}
+.viz-filters input{width:62px}
+.viz-filters input::placeholder{color:var(--dim)}
 .viz-filters select:focus,.viz-filters input:focus{border-color:var(--accent)}
-.chip{display:inline-flex;align-items:center;gap:6px;font-family:"JetBrains Mono",monospace;font-size:10.5px;color:var(--accent);border:1px solid var(--accent);border-radius:999px;padding:5px 10px;cursor:pointer;background:var(--accent-dim)}
+.chip{display:inline-flex;align-items:center;gap:6px;font-family:"JetBrains Mono",monospace;font-size:10.5px;color:var(--signal);border:1px solid var(--signal);border-radius:999px;padding:5px 10px;cursor:pointer;background:rgba(233,196,106,.12)}
+[hidden]{display:none!important}
 
 /* collection views: toggle, grid, wall */
 .view-toggle{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;margin-left:6px}
 .view-toggle a{padding:9px 14px;font-size:12px;color:var(--muted);text-decoration:none;transition:.15s}
 .view-toggle a:hover{color:var(--text);background:var(--surface)}
-.view-toggle a.on{background:var(--accent);color:#141310;font-weight:600}
+.view-toggle a.on{background:var(--accent);color:var(--accent-ink);font-weight:600}
 
 .g-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:22px}
 .g-tile{display:flex;flex-direction:column;gap:8px}
 .g-art{position:relative;display:block;aspect-ratio:1/1;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:var(--surface);padding:0;cursor:pointer}
 .g-art img{width:100%;height:100%;object-fit:cover;display:block;transition:.25s}
 .g-art:hover img{transform:scale(1.03)}
-.g-play{position:absolute;right:10px;bottom:10px;width:38px;height:38px;border-radius:50%;background:var(--accent);color:#141310;display:grid;place-items:center;padding:10px;opacity:0;transform:translateY(4px);transition:.18s}
+.g-play{position:absolute;right:10px;bottom:10px;width:38px;height:38px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;padding:10px;opacity:0;transform:translateY(4px);transition:.18s}
 .g-art:hover .g-play{opacity:1;transform:none}
 .g-play svg{fill:currentColor}
 .g-name{font-family:"Space Grotesk",sans-serif;font-size:19px;font-weight:600;letter-spacing:-.02em;color:var(--text);text-decoration:none}

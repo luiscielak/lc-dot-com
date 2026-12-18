@@ -1104,8 +1104,8 @@ function showViz() {
         <select id="vfYear"><option value="">All</option>${years.map((y) => `<option value="${y}">${y}</option>`).join('')}</select>
       </label>
       <label>Length
-        <input id="vfMin" type="number" min="0" max="120" step="0.5" placeholder="0"> –
-        <input id="vfMax" type="number" min="0" max="120" step="0.5" placeholder="∞"> min
+        <input id="vfMin" type="number" min="0" max="120" step="0.5" placeholder="min"> –
+        <input id="vfMax" type="number" min="0" max="120" step="0.5" placeholder="max">
       </label>
       <label>Released
         <select id="vfDecade">

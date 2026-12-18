@@ -72,10 +72,11 @@ async function boot() {
 function parseRoute() {
   const raw = decodeURIComponent(location.hash.replace(/^#\/?/, ''));
   if (!raw) return { view: 'explorer' };
-  const [head, arg] = raw.split('/');
+  const parts = raw.split('/');
+  const [head, arg] = parts;
   if (head === 'm' && state.byId[arg]) return { view: 'month', id: arg };
   if (head === 'y' && /^\d{4}$/.test(arg || '')) return { view: 'year', year: arg };
-  if (head === 'c' && state.bySlug[arg]) return { view: 'collection', slug: arg };
+  if (head === 'c' && state.bySlug[arg]) return { view: 'collection', slug: arg, sub: parts[2] || 'cards' };
   if (raw === 'viz') return { view: 'viz' };
   if (state.byId[raw]) return { view: 'month', id: raw }; // legacy #2026-04
   return { view: 'explorer' };
@@ -86,7 +87,7 @@ function route() {
   state.route = r;
   if (r.view === 'month') return selectMonth(r.id, { silent: true, fromRoute: true });
   if (r.view === 'year') return showYear(r.year);
-  if (r.view === 'collection') return showCollection(r.slug);
+  if (r.view === 'collection') return showCollection(r.slug, r.sub);
   if (r.view === 'viz') return showViz();
   return showExplorer();
 }
@@ -436,7 +437,7 @@ function showYear(y) {
 
 /* ───────────────────────── collection view ───────────────────────── */
 
-function showCollection(slug) {
+async function showCollection(slug, sub = 'cards') {
   const c = state.bySlug[slug];
   if (!c) return showExplorer();
   state.view = 'collection';
@@ -451,36 +452,78 @@ function showCollection(slug) {
   state.qi = all.length ? 0 : -1;
   state.contextLabel = `${c.name} · ${all.length} tracks`;
 
-  const cards = c.playlists
-    .map((p, pi) => {
-      const rows = p.items
-        .map(
-          (it, i) => `<tr data-pl="${pi}" data-i="${i}" title="${esc(it.al)}">
-            <td class="num">${i + 1}</td>
-            <td class="title">${esc(it.t)}</td>
-            <td class="artist">${esc(it.a)}</td>
-            <td class="dur">${esc(it.d)}</td>
-          </tr>`
-        )
-        .join('');
-      return `<article class="pl-card">
-        <div class="pl-art">${p.cover ? `<img src="${esc(p.cover)}" alt="${esc(p.name)}" loading="lazy">` : ''}</div>
-        <div class="pl-body">
-          <h3 class="pl-name">${esc(p.name)}</h3>
-          ${p.description ? `<p class="pl-desc">${esc(p.description)}</p>` : ''}
-          <div class="pl-meta">${p.count} track${p.count === 1 ? '' : 's'} · ${durStr(p.seconds)}</div>
-          <div class="actions">
-            <button class="btn primary" data-play-pl="${pi}"><svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg>Play</button>
-            <button class="btn" data-shuffle-pl="${pi}">Shuffle</button>
-            ${p.url ? `<a class="btn ghost" href="${esc(p.url)}" target="_blank" rel="noopener">Open in Spotify ↗</a>` : ''}
+  const mode = ['cards', 'grid', 'wall'].includes(sub) ? sub : 'cards';
+  const flat = (pi) => {
+    const p = c.playlists[pi];
+    return p.items.map((it) => ({ ...it, month: p.name, cover: p.cover }));
+  };
+
+  let body = '';
+  if (mode === 'cards') {
+    body = `<div class="pl-list">${c.playlists
+      .map((p, pi) => {
+        const rows = p.items
+          .map(
+            (it, i) => `<tr data-pl="${pi}" data-i="${i}" title="${esc(it.al)}">
+              <td class="num">${i + 1}</td>
+              <td class="title">${esc(it.t)}</td>
+              <td class="artist">${esc(it.a)}</td>
+              <td class="dur">${esc(it.d)}</td>
+            </tr>`
+          )
+          .join('');
+        return `<article class="pl-card">
+          <div class="pl-art">${p.cover ? `<img src="${esc(p.cover)}" alt="${esc(p.name)}" loading="lazy">` : ''}</div>
+          <div class="pl-body">
+            <h3 class="pl-name">${esc(p.name)}</h3>
+            ${p.description ? `<p class="pl-desc">${esc(p.description)}</p>` : ''}
+            <div class="pl-meta">${p.count} track${p.count === 1 ? '' : 's'} · ${durStr(p.seconds)}</div>
+            <div class="actions">
+              <button class="btn primary" data-play-pl="${pi}"><svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg>Play</button>
+              <button class="btn" data-shuffle-pl="${pi}">Shuffle</button>
+              ${p.url ? `<a class="btn ghost" href="${esc(p.url)}" target="_blank" rel="noopener">Open in Spotify ↗</a>` : ''}
+            </div>
+            <details class="pl-tracks"><summary>Tracklist · ${p.count}</summary>
+              <table class="tracks compact"><tbody>${rows}</tbody></table>
+            </details>
           </div>
-          <details class="pl-tracks"><summary>Tracklist · ${p.count}</summary>
-            <table class="tracks compact"><tbody>${rows}</tbody></table>
-          </details>
-        </div>
-      </article>`;
-    })
-    .join('');
+        </article>`;
+      })
+      .join('')}</div>`;
+  } else if (mode === 'grid') {
+    body = `<div class="g-grid">${c.playlists
+      .map(
+        (p, pi) => `<article class="g-tile">
+          <button class="g-art" data-play-pl="${pi}" title="Play ${esc(p.name)}">
+            ${p.cover ? `<img src="${esc(p.cover)}" alt="${esc(p.name)}" loading="lazy">` : ''}
+            <span class="g-play"><svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg></span>
+          </button>
+          <a class="g-name" href="#/c/${esc(slug)}/cards">${esc(p.name)}</a>
+          <div class="g-meta">${p.count} track${p.count === 1 ? '' : 's'} · ${durStr(p.seconds)}</div>
+          ${p.description ? `<p class="g-desc">${esc(p.description)}</p>` : ''}
+        </article>`
+      )
+      .join('')}</div>`;
+  } else {
+    const art = await ensureArt();
+    body = `<div class="wall-groups">${c.playlists
+      .map((p, pi) => {
+        const tiles = p.items
+          .map((it, i) => {
+            const aid = art.tracks[it.u];
+            const url = (aid && art.albums[aid]) || p.cover || '';
+            return `<button class="w-tile" data-wall-pl="${pi}" data-wall-i="${i}" title="${esc(it.t)} — ${esc(it.a)}">
+              ${url ? `<img src="${esc(url)}" alt="" loading="lazy">` : `<span>${i + 1}</span>`}
+            </button>`;
+          })
+          .join('');
+        return `<section class="wall-group">
+          <div class="wall-label"><b>${esc(p.name)}</b> · ${p.count} track${p.count === 1 ? '' : 's'}</div>
+          <div class="wall-grid">${tiles}</div>
+        </section>`;
+      })
+      .join('')}</div>`;
+  }
 
   $('#stage').innerHTML = `
     <div class="crumbs"><a href="#/">Explore</a><span>/</span><b>${esc(c.name)}</b></div>
@@ -492,14 +535,14 @@ function showCollection(slug) {
         <button class="btn primary" id="playCol"><svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg>Play collection</button>
         <button class="btn" id="shuffleCol"><svg viewBox="0 0 24 24"><path d="M3 7h4l10 10h4M3 17h4L17 7h4"/></svg>Shuffle</button>
         <button class="btn ghost" id="shareCol">Copy link</button>
+        <span class="view-toggle" id="viewToggle">
+          <a class="${mode === 'cards' ? 'on' : ''}" href="#/c/${esc(slug)}/cards">Cards</a>
+          <a class="${mode === 'grid' ? 'on' : ''}" href="#/c/${esc(slug)}/grid">Grid</a>
+          <a class="${mode === 'wall' ? 'on' : ''}" href="#/c/${esc(slug)}/wall">Wall</a>
+        </span>
       </div>
     </header>
-    <div class="pl-list">${cards}</div>`;
-
-  const flat = (pi) => {
-    const p = c.playlists[pi];
-    return p.items.map((it) => ({ ...it, month: p.name, cover: p.cover }));
-  };
+    ${body}`;
 
   $('#playCol').onclick = () => {
     state.queue = all.slice();
@@ -528,6 +571,13 @@ function showCollection(slug) {
       state.shuffle = true;
       state.contextLabel = `${c.playlists[+sh.dataset.shufflePl].name} · shuffled`;
       return playIndex(0);
+    }
+    const wt = e.target.closest('[data-wall-pl]');
+    if (wt) {
+      state.queue = flat(+wt.dataset.wallPl);
+      state.shuffle = false;
+      state.contextLabel = c.playlists[+wt.dataset.wallPl].name;
+      return playIndex(+wt.dataset.wallI);
     }
     const tr = e.target.closest('tr[data-pl]');
     if (tr) {

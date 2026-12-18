@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Monthly Playlists — Luis</title>
+<meta name="theme-color" content="#0a0a0b">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<aside class="rail">
+  <a class="brand" href="#/" title="Explore the whole archive">
+    <div class="brand-mark">MP</div>
+    <div>
+      <h1>Monthly<br>Playlists</h1>
+      <p class="brand-sub" id="railStats"></p>
+    </div>
+  </a>
+
+  <div class="search-wrap">
+    <svg class="search-ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5"/><path d="M11 11l4 4"/></svg>
+    <input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="Search tracks, artists, albums">
+    <kbd>/</kbd>
+  </div>
+
+  <div class="rail-cols" id="railCollections"></div>
+
+  <nav class="timeline" id="timeline" aria-label="Months"></nav>
+
+  <div class="rail-foot">
+    <button class="mini only-mobile" id="btnBrowse">Browse months</button>
+    <button class="mini" id="btnHome">Explore</button>
+    <button class="mini" id="btnFull">⛶ Immersive</button>
+    <button class="mini" id="btnRandom">Surprise me</button>
+    <button class="mini" id="btnAll">Shuffle all 5.6k</button>
+  </div>
+</aside>
+
+<main class="stage" id="stage">
+  <div class="stage-empty" id="stageEmpty">Loading the archive…</div>
+</main>
+
+<div class="player" id="player" aria-label="Player">
+  <div class="p-left">
+    <button class="icon-btn" id="btnPrev" title="Previous (j)" aria-label="Previous">
+      <svg viewBox="0 0 24 24"><path d="M18 5v14L8 12z"/><rect x="5" y="5" width="2" height="14"/></svg>
+    </button>
+    <button class="play-btn" id="btnPlay" title="Play / pause (space)" aria-label="Play">
+      <svg class="ico-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg>
+      <svg class="ico-pause" viewBox="0 0 24 24"><rect x="7" y="5" width="3.6" height="14"/><rect x="13.4" y="5" width="3.6" height="14"/></svg>
+    </button>
+    <button class="icon-btn" id="btnNext" title="Next (k)" aria-label="Next">
+      <svg viewBox="0 0 24 24"><path d="M6 5v14l10-7z"/><rect x="17" y="5" width="2" height="14"/></svg>
+    </button>
+    <div class="p-meta">
+      <div class="p-title" id="npTitle">Nothing queued</div>
+      <div class="p-sub" id="npSub">Pick a month to start</div>
+    </div>
+  </div>
+
+  <div class="p-right">
+    <div class="p-progress">
+      <span class="t" id="tCur">0:00</span>
+      <div class="bar" id="bar" role="slider" tabindex="0" aria-label="Seek">
+        <div class="bar-fill" id="barFill"></div>
+        <div class="bar-knob" id="barKnob"></div>
+      </div>
+      <span class="t" id="tDur">0:00</span>
+    </div>
+    <div class="p-embed"><div id="embed"></div></div>
+  </div>
+</div>
+
+<script src="https://open.spotify.com/embed/iframe-api/v1" async></script>
+<script src="app.js"></script>
+</body>
+</html>

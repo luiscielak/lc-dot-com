@@ -812,6 +812,8 @@ function wireControls() {
       togglePlay();
       return;
     }
+    if (e.key === 'ArrowRight') { e.preventDefault(); return next(false); }
+    if (e.key === 'ArrowLeft') { e.preventDefault(); return prev(); }
     if (e.key === 'f' || e.key === 'F') return toggleImmersive();
     if (e.key === 'Escape' && document.body.classList.contains('immersive')) return toggleImmersive();
     if (e.key === 'j' || e.key === 'k') {

@@ -251,7 +251,9 @@ a.btn:hover{color:var(--accent)}
   transform:translateX(-50%);left:0;opacity:0;transition:opacity .15s;
 }
 .bar:hover .bar-knob,.bar:focus .bar-knob{opacity:1}
-.p-embed{width:320px;height:80px;border-radius:10px;overflow:hidden;flex:0 0 320px}
+.p-embed{width:480px;height:80px;border-radius:10px;overflow:hidden;flex:0 0 480px}
+@media (max-width:1300px){.p-embed{width:380px;flex:0 0 380px}}
+@media (max-width:1150px){.p-embed{width:320px;flex:0 0 320px}}
 .p-embed iframe{width:100%;height:100%;border:0;display:block}
 
 /* toast */

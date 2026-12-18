@@ -160,10 +160,11 @@ function renderTimeline() {
   const nav = $('#timeline');
   nav.innerHTML = rows.join('');
   nav.onclick = (e) => {
+    const inViz = state.view === 'viz';
     const b = e.target.closest('button[data-month]');
-    if (b) return go(`#/m/${b.dataset.month}`);
+    if (b) return inViz ? viz.setMonthFilter(b.dataset.month) : go(`#/m/${b.dataset.month}`);
     const y = e.target.closest('[data-year-link]');
-    if (y) go(`#/y/${y.dataset.yearLink}`);
+    if (y) return inViz ? viz.setYearFilter(y.dataset.yearLink) : go(`#/y/${y.dataset.yearLink}`);
   };
 }
 
@@ -183,7 +184,12 @@ function renderCollectionsRail() {
 }
 
 function paintTimeline() {
-  $$('.cell').forEach((c) => c.classList.toggle('active', c.dataset.month === state.current && state.view === 'month'));
+  $$('.cell').forEach((c) => {
+    const active = state.view === 'month'
+      ? c.dataset.month === state.current
+      : state.view === 'viz' && !!viz.f.month && c.dataset.month === viz.f.month;
+    c.classList.toggle('active', active);
+  });
 }
 
 /* ───────────────────────── explorer (wall) ───────────────────────── */
@@ -892,13 +898,14 @@ const viz = {
   W: 0,
   H: 0,
   parts: [],
+  view: [],
+  f: { year: '', month: '', minDur: '', maxDur: '', decade: '' },
   imgs: new Map(),
   queue: [],
   inflight: 0,
   built: false,
   art: null,
   tip: null,
-  raf: 0,
   hue: new Map(),
 };
 
@@ -923,14 +930,34 @@ function buildParts() {
       let sec = 0;
       const [a, b] = (it.d || '').split(':').map(Number);
       if (isFinite(a) && isFinite(b)) sec = a * 60 + b;
-      parts.push({ mi, month: m.id, u: it.u, t: it.t, a: it.a, dur: sec, url });
+      parts.push({ mi, month: m.id, year: m.id.slice(0, 4), u: it.u, t: it.t, a: it.a, dur: sec, ry: it.ry || '', url });
     }
   });
   viz.parts = parts;
   viz.built = true;
-  // enqueue unique artwork
+}
+
+function vizFiltered() {
+  const f = viz.f;
+  const min = f.minDur === '' ? 0 : Number(f.minDur) * 60;
+  const max = f.maxDur === '' ? Infinity : Number(f.maxDur) * 60;
+  return viz.parts.filter((p) => {
+    if (f.month && p.month !== f.month) return false;
+    if (f.year && p.year !== f.year) return false;
+    if (p.dur < min || p.dur > max) return false;
+    if (f.decade === '198') { if (!(p.ry && p.ry < '1990')) return false; }
+    else if (f.decade && p.ry.slice(0, 3) !== f.decade) return false;
+    return true;
+  });
+}
+
+function queueForView() {
   const seen = new Set();
-  for (const p of parts) if (p.url && !seen.has(p.url)) { seen.add(p.url); viz.queue.push(p.url); }
+  const q = [];
+  for (const p of viz.view) {
+    if (p.url && !seen.has(p.url) && !viz.imgs.has(p.url)) { seen.add(p.url); q.push(p.url); }
+  }
+  viz.queue = q;
   pumpImages();
 }
 
@@ -1003,13 +1030,13 @@ function showViz() {
   state.current = null;
   paintTimeline();
   document.title = 'Particles · Monthly Playlists';
-  const n = state.data.months.reduce((a, m) => a + m.count, 0);
+  const years = [...new Set(state.data.months.map((m) => m.id.slice(0, 4)))].sort().reverse();
 
   $('#stage').innerHTML = `
     <div class="crumbs"><a href="#/">Explore</a><span>/</span><b>Particles</b></div>
     <header class="viz-head">
       <div>
-        <div class="eyebrow">${n.toLocaleString()} tracks · each particle is one album cover</div>
+        <div class="eyebrow" id="vfCount"></div>
         <h2 class="exp-title">Particles</h2>
       </div>
       <div class="actions" id="vizModes">
@@ -1020,6 +1047,27 @@ function showViz() {
         <button class="btn" data-mode="mosaic">Mosaic</button>
       </div>
     </header>
+    <div class="viz-filters">
+      <label>Year
+        <select id="vfYear"><option value="">All</option>${years.map((y) => `<option value="${y}">${y}</option>`).join('')}</select>
+      </label>
+      <label>Length
+        <input id="vfMin" type="number" min="0" max="120" step="0.5" placeholder="0"> –
+        <input id="vfMax" type="number" min="0" max="120" step="0.5" placeholder="∞"> min
+      </label>
+      <label>Released
+        <select id="vfDecade">
+          <option value="">Any</option>
+          <option value="198">pre-1990</option>
+          <option value="199">1990s</option>
+          <option value="200">2000s</option>
+          <option value="201">2010s</option>
+          <option value="202">2020s</option>
+        </select>
+      </label>
+      <span class="chip" id="vfMonth" hidden></span>
+      <button class="btn ghost" id="vfReset">Reset</button>
+    </div>
     <div class="viz-wrap"><canvas id="vizCanvas"></canvas><div class="viz-tip" id="vizTip" hidden></div></div>`;
 
   viz.canvas = $('#vizCanvas');
@@ -1033,17 +1081,28 @@ function showViz() {
     layoutViz();
   };
 
+  $('#vfYear').onchange = (e) => { viz.f.year = e.target.value; viz.f.month = ''; applyVizFilter(); };
+  $('#vfMin').oninput = (e) => { viz.f.minDur = e.target.value; applyVizFilter(); };
+  $('#vfMax').oninput = (e) => { viz.f.maxDur = e.target.value; applyVizFilter(); };
+  $('#vfDecade').onchange = (e) => { viz.f.decade = e.target.value; applyVizFilter(); };
+  $('#vfReset').onclick = () => {
+    viz.f = { year: '', month: '', minDur: '', maxDur: '', decade: '' };
+    $('#vfYear').value = ''; $('#vfMin').value = ''; $('#vfMax').value = ''; $('#vfDecade').value = '';
+    applyVizFilter();
+  };
+
   const cv = viz.canvas;
   cv.onmousemove = (e) => {
     const r = cv.getBoundingClientRect();
     const x = e.clientX - r.left, y = e.clientY - r.top;
     let hit = null;
-    for (const p of viz.parts) {
-      if (x >= p.x && x <= p.x + p.s && y >= p.y && y <= p.y + p.s) { hit = p; break; }
+    for (const p of viz.view) {
+      const w = p.w || p.s, h = p.h || p.s;
+      if (x >= p.x && x <= p.x + w && y >= p.y && y <= p.y + h) { hit = p; break; }
     }
     if (!hit) { viz.tip.hidden = true; return; }
     viz.tip.hidden = false;
-    viz.tip.innerHTML = `<b>${esc(hit.t)}</b><br>${esc(hit.a)} · ${esc(hit.month)}`;
+    viz.tip.innerHTML = `<b>${esc(hit.t)}</b><br>${esc(hit.a)} · ${esc(hit.month)}${hit.ry ? ` · ${esc(hit.ry)}` : ''}`;
     viz.tip.style.left = `${Math.min(x + 16, r.width - 220)}px`;
     viz.tip.style.top = `${Math.max(0, y - 44)}px`;
   };
@@ -1051,8 +1110,9 @@ function showViz() {
   cv.onclick = (e) => {
     const r = cv.getBoundingClientRect();
     const x = e.clientX - r.left, y = e.clientY - r.top;
-    for (const p of viz.parts) {
-      if (x >= p.x && x <= p.x + p.s && y >= p.y && y <= p.y + p.s) return go(`#/m/${p.month}`);
+    for (const p of viz.view) {
+      const w = p.w || p.s, h = p.h || p.s;
+      if (x >= p.x && x <= p.x + w && y >= p.y && y <= p.y + h) return go(`#/m/${p.month}`);
     }
   };
 
@@ -1060,8 +1120,39 @@ function showViz() {
 
   ensureArt().then(() => {
     if (!viz.built) buildParts();
-    layoutViz();
+    applyVizFilter();
   });
+}
+
+viz.setMonthFilter = (id) => {
+  viz.f.month = viz.f.month === id ? '' : id;
+  viz.f.year = '';
+  const ys = $('#vfYear'); if (ys) ys.value = '';
+  applyVizFilter();
+  toast(viz.f.month ? `Filtered to ${viz.f.month}` : 'Month filter cleared');
+};
+
+viz.setYearFilter = (y) => {
+  viz.f.year = viz.f.year === y ? '' : y;
+  viz.f.month = '';
+  const ys = $('#vfYear'); if (ys) ys.value = viz.f.year;
+  applyVizFilter();
+  toast(viz.f.year ? `Filtered to ${viz.f.year}` : 'Year filter cleared');
+};
+
+function applyVizFilter() {
+  viz.view = vizFiltered();
+  const total = viz.parts.length;
+  const n = viz.view.length;
+  const el = $('#vfCount');
+  if (el) el.textContent = `${n.toLocaleString()} of ${total.toLocaleString()} tracks · each particle one album cover`;
+  const chip = $('#vfMonth');
+  if (chip) {
+    if (viz.f.month) { chip.hidden = false; chip.innerHTML = `${esc(viz.f.month)} <b>×</b>`; chip.onclick = () => viz.setMonthFilter(viz.f.month); }
+    else chip.hidden = true;
+  }
+  queueForView();
+  layoutViz();
 }
 
 let vizResize = null;
@@ -1076,7 +1167,7 @@ function layoutViz() {
   if (!cv) return;
   const wrap = cv.parentElement;
   const W = wrap.clientWidth || 1000;
-  const H = Math.max(360, Math.min(620, window.innerHeight - 360));
+  const H = Math.max(360, Math.min(620, window.innerHeight - 420));
   viz.dpr = Math.min(2, window.devicePixelRatio || 1);
   viz.W = W;
   viz.H = H;
@@ -1086,31 +1177,51 @@ function layoutViz() {
   cv.style.height = `${H}px`;
   viz.ctx.setTransform(viz.dpr, 0, 0, viz.dpr, 0, 0);
 
-  const P = viz.parts;
+  const P = viz.view;
   const n = P.length;
-  if (!n) return;
   const mode = viz.mode;
   $$('#vizModes [data-mode]').forEach((b) => b.classList.toggle('primary', b.dataset.mode === mode));
+  if (!n) { drawViz(); return; }
 
-  if (mode === 'bars') {
-    const cols = state.data.months.length;
-    const colW = (W - 16) / cols;
-    const maxC = Math.max(...state.data.months.map((m) => m.count), 1);
-    const s = Math.max(2, Math.min(colW - 0.6, (H - 10) / maxC));
-    const seen = new Array(cols).fill(0);
+  const grid = (cols, s) => {
+    P.forEach((p, i) => {
+      p.x = 4 + (i % cols) * s;
+      p.y = 4 + Math.floor(i / cols) * s;
+      p.s = s; p.w = s; p.h = s;
+    });
+  };
+
+  const monthsPresent = [...new Set(P.map((p) => p.mi))].sort((a, b) => a - b);
+
+  if (mode === 'bars' && (n <= 420 || monthsPresent.length <= 3)) {
+    // a small slice reads best as a full grid of covers
+    const cols = Math.max(1, Math.round(Math.sqrt((n * W) / H)));
+    const s = Math.min((W - 8) / cols, (H - 8) / Math.ceil(n / cols));
+    grid(cols, s);
+  } else if (mode === 'bars') {
+    const colW = (W - 16) / monthsPresent.length;
+    const counts = new Map();
+    for (const p of P) counts.set(p.mi, (counts.get(p.mi) || 0) + 1);
+    const maxC = Math.max(...counts.values(), 1);
+    const h = Math.max(2, (H - 10) / maxC);
+    const w = Math.max(2, Math.min(colW - 3, 140));
+    const seen = new Map();
+    const colIndex = new Map(monthsPresent.map((mi, i) => [mi, i]));
     for (const p of P) {
-      const k = seen[p.mi]++;
-      p.x = 8 + p.mi * colW + (colW - s) / 2;
-      p.y = H - 6 - (k + 1) * s;
-      p.s = s;
+      const k = seen.get(p.mi) || 0;
+      seen.set(p.mi, k + 1);
+      p.x = 8 + colIndex.get(p.mi) * colW + (colW - w) / 2;
+      p.y = H - 6 - (k + 1) * h;
+      p.w = w; p.h = h; p.s = Math.min(w, h);
     }
   } else if (mode === 'scatter') {
-    const maxD = Math.max(...P.map((p) => p.dur), 1);
-    const s = Math.max(2.2, Math.min(6, Math.sqrt((W * H) / (n * 5))));
+    const minD = Math.min(...P.map((p) => p.dur));
+    const maxD = Math.max(...P.map((p) => p.dur));
+    const s = Math.max(2.2, Math.min(8, Math.sqrt((W * H) / (n * 4))));
     P.forEach((p, i) => {
-      p.x = 8 + (i / (n - 1)) * (W - 20);
-      p.y = H - 8 - (p.dur / maxD) * (H - 24);
-      p.s = s;
+      p.x = 8 + (n > 1 ? (i / (n - 1)) * (W - 20) : (W - 20) / 2);
+      p.y = H - 8 - ((p.dur - minD) / (maxD - minD || 1)) * (H - 24);
+      p.s = s; p.w = s; p.h = s;
     });
   } else if (mode === 'spectrum') {
     const cols = Math.ceil(Math.sqrt((n * W) / H));
@@ -1121,7 +1232,7 @@ function layoutViz() {
       const p = P[o.i];
       p.x = 4 + (k % cols) * s;
       p.y = 4 + Math.floor(k / cols) * s;
-      p.s = s;
+      p.s = s; p.w = s; p.h = s;
     });
   } else if (mode === 'spiral') {
     const step = Math.sqrt((W * H * 0.2) / (n * Math.PI)) * 1.7;
@@ -1131,19 +1242,12 @@ function layoutViz() {
       const s = Math.max(2, Math.min(9, 9 - i * 0.0008));
       p.x = W / 2 + r * Math.cos(th) - s / 2;
       p.y = H / 2 + r * Math.sin(th) - s / 2;
-      p.s = s;
+      p.s = s; p.w = s; p.h = s;
     });
   } else {
-    // mosaic: chronological grid
-    const cols = Math.ceil(n / Math.ceil(Math.sqrt(n * (H / W)) * 1));
-    const cols2 = Math.round(Math.sqrt((n * W) / H));
-    const c = Math.max(10, cols2);
-    const s = Math.min((W - 8) / c, (H - 8) / Math.ceil(n / c));
-    P.forEach((p, i) => {
-      p.x = 4 + (i % c) * s;
-      p.y = 4 + Math.floor(i / c) * s;
-      p.s = s;
-    });
+    const cols = Math.max(10, Math.round(Math.sqrt((n * W) / H)));
+    const s = Math.min((W - 8) / cols, (H - 8) / Math.ceil(n / cols));
+    grid(cols, s);
   }
   drawViz();
 }
@@ -1153,23 +1257,30 @@ function drawViz() {
   if (!ctx) return;
   const W = viz.W, H = viz.H;
   ctx.clearRect(0, 0, W, H);
-  ctx.fillStyle = '#141416';
+  if (!viz.view.length) {
+    ctx.fillStyle = '#8c8c85';
+    ctx.font = '13px Inter, sans-serif';
+    ctx.fillText('No tracks match that filter.', 12, 30);
+    return;
+  }
   const imgs = viz.imgs;
   let missing = 0;
-  for (const p of viz.parts) {
+  for (const p of viz.view) {
     const rec = imgs.get(p.url);
+    const w = p.w || p.s, h = p.h || p.s;
     if (rec && rec.ok) {
-      ctx.drawImage(rec.img, p.x, p.y, p.s, p.s);
+      const iw = rec.img.naturalWidth || 64, ih = rec.img.naturalHeight || 64;
+      const side = Math.min(iw, ih);
+      ctx.drawImage(rec.img, (iw - side) / 2, (ih - side) / 2, side, side, p.x, p.y, w, h);
     } else if (rec && rec.bad) {
       ctx.fillStyle = '#1d1d20';
-      ctx.fillRect(p.x, p.y, p.s, p.s);
+      ctx.fillRect(p.x, p.y, w, h);
     } else {
       missing++;
       ctx.fillStyle = '#17171a';
-      ctx.fillRect(p.x, p.y, p.s, p.s);
+      ctx.fillRect(p.x, p.y, w, h);
     }
   }
-  // progress hint while the artwork streams in
   if (missing && viz.inflight) {
     ctx.fillStyle = 'rgba(140,140,133,.75)';
     ctx.font = '11px "JetBrains Mono", monospace';

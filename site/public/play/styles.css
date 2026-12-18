@@ -377,3 +377,22 @@ body.immersive .player{padding-left:22px}
   .year-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   .col-grid{grid-template-columns:1fr 1fr}
 }
+
+/* particles data viz */
+.viz-head{display:flex;justify-content:space-between;align-items:flex-end;gap:18px;flex-wrap:wrap;padding-bottom:18px;border-bottom:1px solid var(--line);margin-bottom:18px}
+.viz-canvas{position:relative;width:100%;height:520px;overflow:hidden}
+.viz-p{position:absolute;left:0;top:0;overflow:hidden;border-radius:3px;background:var(--surface);
+  transition:transform .55s cubic-bezier(.22,.8,.24,1),width .55s cubic-bezier(.22,.8,.24,1),height .55s cubic-bezier(.22,.8,.24,1);
+  cursor:pointer}
+.viz-p img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+.viz-p span{display:grid;place-items:center;width:100%;height:100%;font:10px "JetBrains Mono",monospace;color:var(--dim)}
+.viz-p:hover{outline:1px solid var(--accent);z-index:5}
+.viz-tip{position:absolute;z-index:20;background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:11.5px;color:var(--text);pointer-events:none;white-space:nowrap;font-family:"JetBrains Mono",monospace}
+.viz-tip b{color:var(--accent);font-weight:500}
+@media (max-width:980px){.viz-canvas{height:380px}}
+
+/* particles canvas */
+.viz-wrap{position:relative;width:100%;border-radius:12px;overflow:hidden;background:#0c0c0e;border:1px solid var(--line-soft)}
+.viz-wrap canvas{display:block;width:100%}
+.viz-tip{position:absolute;z-index:20;background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:11.5px;color:var(--text);pointer-events:none;max-width:240px;line-height:1.35}
+.viz-tip b{color:var(--accent);font-weight:600}

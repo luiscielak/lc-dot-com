@@ -76,6 +76,7 @@ function parseRoute() {
   if (head === 'm' && state.byId[arg]) return { view: 'month', id: arg };
   if (head === 'y' && /^\d{4}$/.test(arg || '')) return { view: 'year', year: arg };
   if (head === 'c' && state.bySlug[arg]) return { view: 'collection', slug: arg };
+  if (raw === 'viz') return { view: 'viz' };
   if (state.byId[raw]) return { view: 'month', id: raw }; // legacy #2026-04
   return { view: 'explorer' };
 }
@@ -86,6 +87,7 @@ function route() {
   if (r.view === 'month') return selectMonth(r.id, { silent: true, fromRoute: true });
   if (r.view === 'year') return showYear(r.year);
   if (r.view === 'collection') return showCollection(r.slug);
+  if (r.view === 'viz') return showViz();
   return showExplorer();
 }
 
@@ -765,6 +767,7 @@ function wireControls() {
 
   $('#btnBrowse').onclick = () => $('.rail').classList.toggle('browsing');
   if ($('#btnHome')) $('#btnHome').onclick = () => go('#/');
+  if ($('#btnViz')) $('#btnViz').onclick = () => go('#/viz');
   if ($('#btnFull')) $('#btnFull').onclick = toggleImmersive;
 
   $('#btnRandom').onclick = () => {
@@ -878,3 +881,298 @@ setTimeout(() => {
       loading="lazy"></iframe>`;
   toast('Custom controls unavailable — using the Spotify embed');
 }, 8000);
+
+/* ───────────────────────── particles (data viz) ───────────────────────── */
+
+const viz = {
+  mode: 'bars',
+  canvas: null,
+  ctx: null,
+  dpr: 1,
+  W: 0,
+  H: 0,
+  parts: [],
+  imgs: new Map(),
+  queue: [],
+  inflight: 0,
+  built: false,
+  art: null,
+  tip: null,
+  raf: 0,
+  hue: new Map(),
+};
+
+async function ensureArt() {
+  if (viz.art) return viz.art;
+  try {
+    const r = await fetch('data/art.json', { cache: 'no-store' });
+    viz.art = r.ok ? await r.json() : { albums: {}, tracks: {} };
+  } catch (_) {
+    viz.art = { albums: {}, tracks: {} };
+  }
+  return viz.art;
+}
+
+function buildParts() {
+  const art = viz.art || { albums: {}, tracks: {} };
+  const parts = [];
+  state.data.months.forEach((m, mi) => {
+    for (const it of m.items) {
+      const aid = art.tracks[it.u];
+      const url = (aid && art.albums[aid]) || m.cover || '';
+      let sec = 0;
+      const [a, b] = (it.d || '').split(':').map(Number);
+      if (isFinite(a) && isFinite(b)) sec = a * 60 + b;
+      parts.push({ mi, month: m.id, u: it.u, t: it.t, a: it.a, dur: sec, url });
+    }
+  });
+  viz.parts = parts;
+  viz.built = true;
+  // enqueue unique artwork
+  const seen = new Set();
+  for (const p of parts) if (p.url && !seen.has(p.url)) { seen.add(p.url); viz.queue.push(p.url); }
+  pumpImages();
+}
+
+function pumpImages() {
+  while (viz.inflight < 40 && viz.queue.length) loadImage(viz.queue.shift());
+}
+
+function loadImage(url) {
+  if (viz.imgs.has(url)) return viz.imgs.get(url);
+  const rec = { img: new Image(), ok: false, bad: false, hue: null };
+  viz.imgs.set(url, rec);
+  viz.inflight++;
+  rec.img.crossOrigin = 'anonymous';
+  rec.img.onload = () => {
+    rec.ok = true;
+    viz.inflight--;
+    computeHue(url, rec);
+    pumpImages();
+    if (state.view === 'viz') scheduleDraw();
+  };
+  rec.img.onerror = () => {
+    rec.bad = true;
+    viz.inflight--;
+    pumpImages();
+  };
+  rec.img.src = url;
+  return rec;
+}
+
+function computeHue(url, rec) {
+  try {
+    const c = document.createElement('canvas');
+    c.width = 4; c.height = 4;
+    const x = c.getContext('2d', { willReadFrequently: true });
+    x.drawImage(rec.img, 0, 0, 4, 4);
+    const d = x.getImageData(0, 0, 4, 4).data;
+    let r = 0, g = 0, b = 0, n = 0;
+    for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; n++; }
+    r /= n; g /= n; b /= n;
+    const mx = Math.max(r, g, b) / 255, mn = Math.min(r, g, b) / 255;
+    let h = 0;
+    if (mx !== mn) {
+      const dd = mx - mn;
+      h = mx === r / 255 ? ((g - b) / 255 / dd + (g < b ? 6 : 0))
+        : mx === g / 255 ? ((b - r) / 255 / dd + 2)
+        : ((r - g) / 255 / dd + 4);
+      h = (h * 60 + 360) % 360;
+    }
+    rec.hue = h;
+    viz.hue.set(url, h);
+  } catch (_) { rec.hue = 0; viz.hue.set(url, 0); }
+}
+
+function hueFor(p) {
+  if (viz.hue.has(p.url)) return viz.hue.get(p.url);
+  let h = 0;
+  for (let i = 0; i < p.month.length; i++) h = (h * 31 + p.month.charCodeAt(i)) % 360;
+  return h;
+}
+
+let drawScheduled = false;
+function scheduleDraw() {
+  if (drawScheduled) return;
+  drawScheduled = true;
+  requestAnimationFrame(() => { drawScheduled = false; drawViz(); });
+}
+
+function showViz() {
+  state.view = 'viz';
+  state.current = null;
+  paintTimeline();
+  document.title = 'Particles · Monthly Playlists';
+  const n = state.data.months.reduce((a, m) => a + m.count, 0);
+
+  $('#stage').innerHTML = `
+    <div class="crumbs"><a href="#/">Explore</a><span>/</span><b>Particles</b></div>
+    <header class="viz-head">
+      <div>
+        <div class="eyebrow">${n.toLocaleString()} tracks · each particle is one album cover</div>
+        <h2 class="exp-title">Particles</h2>
+      </div>
+      <div class="actions" id="vizModes">
+        <button class="btn" data-mode="bars">Bars</button>
+        <button class="btn" data-mode="scatter">Scatter</button>
+        <button class="btn" data-mode="spectrum">Spectrum</button>
+        <button class="btn" data-mode="spiral">Spiral</button>
+        <button class="btn" data-mode="mosaic">Mosaic</button>
+      </div>
+    </header>
+    <div class="viz-wrap"><canvas id="vizCanvas"></canvas><div class="viz-tip" id="vizTip" hidden></div></div>`;
+
+  viz.canvas = $('#vizCanvas');
+  viz.tip = $('#vizTip');
+  viz.ctx = viz.canvas.getContext('2d');
+
+  $('#vizModes').onclick = (e) => {
+    const b = e.target.closest('[data-mode]');
+    if (!b) return;
+    viz.mode = b.dataset.mode;
+    layoutViz();
+  };
+
+  const cv = viz.canvas;
+  cv.onmousemove = (e) => {
+    const r = cv.getBoundingClientRect();
+    const x = e.clientX - r.left, y = e.clientY - r.top;
+    let hit = null;
+    for (const p of viz.parts) {
+      if (x >= p.x && x <= p.x + p.s && y >= p.y && y <= p.y + p.s) { hit = p; break; }
+    }
+    if (!hit) { viz.tip.hidden = true; return; }
+    viz.tip.hidden = false;
+    viz.tip.innerHTML = `<b>${esc(hit.t)}</b><br>${esc(hit.a)} · ${esc(hit.month)}`;
+    viz.tip.style.left = `${Math.min(x + 16, r.width - 220)}px`;
+    viz.tip.style.top = `${Math.max(0, y - 44)}px`;
+  };
+  cv.onmouseleave = () => { viz.tip.hidden = true; };
+  cv.onclick = (e) => {
+    const r = cv.getBoundingClientRect();
+    const x = e.clientX - r.left, y = e.clientY - r.top;
+    for (const p of viz.parts) {
+      if (x >= p.x && x <= p.x + p.s && y >= p.y && y <= p.y + p.s) return go(`#/m/${p.month}`);
+    }
+  };
+
+  $('#stage').scrollTop = 0;
+
+  ensureArt().then(() => {
+    if (!viz.built) buildParts();
+    layoutViz();
+  });
+}
+
+let vizResize = null;
+window.addEventListener('resize', () => {
+  if (state.view !== 'viz') return;
+  clearTimeout(vizResize);
+  vizResize = setTimeout(layoutViz, 140);
+});
+
+function layoutViz() {
+  const cv = viz.canvas;
+  if (!cv) return;
+  const wrap = cv.parentElement;
+  const W = wrap.clientWidth || 1000;
+  const H = Math.max(360, Math.min(620, window.innerHeight - 360));
+  viz.dpr = Math.min(2, window.devicePixelRatio || 1);
+  viz.W = W;
+  viz.H = H;
+  cv.width = Math.round(W * viz.dpr);
+  cv.height = Math.round(H * viz.dpr);
+  cv.style.width = `${W}px`;
+  cv.style.height = `${H}px`;
+  viz.ctx.setTransform(viz.dpr, 0, 0, viz.dpr, 0, 0);
+
+  const P = viz.parts;
+  const n = P.length;
+  if (!n) return;
+  const mode = viz.mode;
+  $$('#vizModes [data-mode]').forEach((b) => b.classList.toggle('primary', b.dataset.mode === mode));
+
+  if (mode === 'bars') {
+    const cols = state.data.months.length;
+    const colW = (W - 16) / cols;
+    const maxC = Math.max(...state.data.months.map((m) => m.count), 1);
+    const s = Math.max(2, Math.min(colW - 0.6, (H - 10) / maxC));
+    const seen = new Array(cols).fill(0);
+    for (const p of P) {
+      const k = seen[p.mi]++;
+      p.x = 8 + p.mi * colW + (colW - s) / 2;
+      p.y = H - 6 - (k + 1) * s;
+      p.s = s;
+    }
+  } else if (mode === 'scatter') {
+    const maxD = Math.max(...P.map((p) => p.dur), 1);
+    const s = Math.max(2.2, Math.min(6, Math.sqrt((W * H) / (n * 5))));
+    P.forEach((p, i) => {
+      p.x = 8 + (i / (n - 1)) * (W - 20);
+      p.y = H - 8 - (p.dur / maxD) * (H - 24);
+      p.s = s;
+    });
+  } else if (mode === 'spectrum') {
+    const cols = Math.ceil(Math.sqrt((n * W) / H));
+    const rows = Math.ceil(n / cols);
+    const s = Math.min((W - 8) / cols, (H - 8) / rows);
+    const order = P.map((p, i) => ({ i, h: hueFor(p) })).sort((a, b) => a.h - b.h);
+    order.forEach((o, k) => {
+      const p = P[o.i];
+      p.x = 4 + (k % cols) * s;
+      p.y = 4 + Math.floor(k / cols) * s;
+      p.s = s;
+    });
+  } else if (mode === 'spiral') {
+    const step = Math.sqrt((W * H * 0.2) / (n * Math.PI)) * 1.7;
+    P.forEach((p, i) => {
+      const r = step * Math.sqrt(i);
+      const th = i * 2.39996323;
+      const s = Math.max(2, Math.min(9, 9 - i * 0.0008));
+      p.x = W / 2 + r * Math.cos(th) - s / 2;
+      p.y = H / 2 + r * Math.sin(th) - s / 2;
+      p.s = s;
+    });
+  } else {
+    // mosaic: chronological grid
+    const cols = Math.ceil(n / Math.ceil(Math.sqrt(n * (H / W)) * 1));
+    const cols2 = Math.round(Math.sqrt((n * W) / H));
+    const c = Math.max(10, cols2);
+    const s = Math.min((W - 8) / c, (H - 8) / Math.ceil(n / c));
+    P.forEach((p, i) => {
+      p.x = 4 + (i % c) * s;
+      p.y = 4 + Math.floor(i / c) * s;
+      p.s = s;
+    });
+  }
+  drawViz();
+}
+
+function drawViz() {
+  const ctx = viz.ctx;
+  if (!ctx) return;
+  const W = viz.W, H = viz.H;
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = '#141416';
+  const imgs = viz.imgs;
+  let missing = 0;
+  for (const p of viz.parts) {
+    const rec = imgs.get(p.url);
+    if (rec && rec.ok) {
+      ctx.drawImage(rec.img, p.x, p.y, p.s, p.s);
+    } else if (rec && rec.bad) {
+      ctx.fillStyle = '#1d1d20';
+      ctx.fillRect(p.x, p.y, p.s, p.s);
+    } else {
+      missing++;
+      ctx.fillStyle = '#17171a';
+      ctx.fillRect(p.x, p.y, p.s, p.s);
+    }
+  }
+  // progress hint while the artwork streams in
+  if (missing && viz.inflight) {
+    ctx.fillStyle = 'rgba(140,140,133,.75)';
+    ctx.font = '11px "JetBrains Mono", monospace';
+    ctx.fillText(`loading art… ${missing.toLocaleString()} left`, 10, H - 8);
+  }
+}

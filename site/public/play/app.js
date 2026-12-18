@@ -1,4 +1,4 @@
-/* Monthly Playlists — archive player + explorer
+/* Sound Lab — archive player + explorer
    Routes:  #/            explorer wall
             #/m/YYYY-MM   month
             #/y/YYYY      year
@@ -201,7 +201,7 @@ function showExplorer() {
   state.view = 'explorer';
   state.current = null;
   paintTimeline();
-  document.title = 'Monthly Playlists — Luis';
+  document.title = 'Sound Lab — Luis Cielak';
 
   const byYear = new Map();
   for (const m of d.months) {
@@ -270,7 +270,7 @@ function selectMonth(id, { silent = false, autoplay = false, fromRoute = false }
   state.queue = m.items.map((it) => ({ ...it, month: m.id, cover: m.cover }));
   state.qi = m.items.length ? 0 : -1;
   state.contextLabel = `${m.id} · ${m.count} tracks`;
-  document.title = `${monthName(m.id)} ${m.id.slice(0, 4)} · Monthly Playlists`;
+  document.title = `${monthName(m.id)} ${m.id.slice(0, 4)} · Sound Lab`;
 
   paintTimeline();
   renderMonth(m);
@@ -372,7 +372,7 @@ function showYear(y) {
   state.view = 'year';
   state.current = null;
   paintTimeline();
-  document.title = `${y} · Monthly Playlists`;
+  document.title = `${y} · Sound Lab`;
 
   const all = [];
   for (const m of ms) for (const it of m.items) all.push({ ...it, month: m.id, cover: m.cover });
@@ -443,7 +443,7 @@ async function showCollection(slug, sub = 'cards') {
   state.view = 'collection';
   state.current = null;
   paintTimeline();
-  document.title = `${c.emoji ? c.emoji + ' ' : ''}${c.name} · Monthly Playlists`;
+  document.title = `${c.emoji ? c.emoji + ' ' : ''}${c.name} · Sound Lab`;
 
   const all = [];
   for (const p of c.playlists)
@@ -1081,7 +1081,7 @@ function showViz() {
   state.view = 'viz';
   state.current = null;
   paintTimeline();
-  document.title = 'Particles · Monthly Playlists';
+  document.title = 'Particles · Sound Lab';
   const years = [...new Set(state.data.months.map((m) => m.id.slice(0, 4)))].sort().reverse();
 
   $('#stage').innerHTML = `

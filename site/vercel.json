@@ -100,6 +100,14 @@
     {
       "source": "/prototypes/your-first-week/:path*",
       "destination": "/prototypes/your-first-week/index.html"
+    },
+    {
+      "source": "/sourdough",
+      "destination": "https://baking-calculator-silk.vercel.app/sourdough"
+    },
+    {
+      "source": "/sourdough/:path*",
+      "destination": "https://baking-calculator-silk.vercel.app/sourdough/:path*"
     }
   ],
   "headers": [
